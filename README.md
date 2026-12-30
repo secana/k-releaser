@@ -208,7 +208,7 @@ The `K_RELEASER_TOKEN` must be a `GITHUB_TOKEN` with the rights to edit `content
 
 ## Configuration
 
-k-releaser is configured in your `Cargo.toml` file under `[workspace.metadata.k-releaser]`. You can customize:
+k-releaser is configured in your `Cargo.toml` file under `[workspace.metadata.k-releaser]`, for example in the table `[workspace.metadata.k-releaser.workspace]`. You can customize:
 
 - Changelog generation and templates
 - Git tag and release naming

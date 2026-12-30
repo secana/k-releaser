@@ -610,16 +610,11 @@ fn is_release_pr_commit(message: &str) -> bool {
     // - "chore: update version in Cargo.toml"
     // - "chore: update workspace versions"
     // - "chore: bump version to 1.2.3"
-    if lower.starts_with("chore: release")
+    lower.starts_with("chore: release")
         || lower.starts_with("chore(release)")
         || lower.starts_with("chore: update version")
         || lower.starts_with("chore: update workspace version")
         || lower.starts_with("chore: bump version")
-    {
-        return true;
-    }
-
-    false
 }
 
 /// Check if commit belongs to a previous version of the package.

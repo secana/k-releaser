@@ -50,42 +50,17 @@ impl ConfigPath {
     ///
     /// If a path is specified, it will attempt to load the configuration from that Cargo.toml file.
     /// If the file does not exist, it will return an error. If no path is specified, it will check
-    /// for ./Cargo.toml in the current directory.
+    /// for ./Cargo.toml in the current directory. An invalid configuration is always an error.
     pub fn load(&self) -> anyhow::Result<Config> {
-        let cargo_toml_path = if let Some(path) = self.path.as_deref() {
-            path.to_path_buf()
-        } else {
-            Path::new("Cargo.toml").to_path_buf()
+        let Some(path) = self.path.as_deref() else {
+            return self.load_from(Path::new("Cargo.toml"));
         };
-
-        match load_config_from_cargo_toml(&cargo_toml_path) {
-            Ok(Some(config)) => Ok(config),
-            Ok(None) => {
-                // If path was explicitly specified but the file doesn't exist, return error
-                if self.path.is_some() && !cargo_toml_path.exists() {
-                    return Err(anyhow::anyhow!(
-                        "failed to read config from {}: file not found",
-                        cargo_toml_path.display()
-                    ));
-                }
-                info!(
-                    "No k-releaser configuration found in {}, using default configuration",
-                    cargo_toml_path.display()
-                );
-                Ok(Config::default())
-            }
-            Err(err) if self.path.is_some() => Err(err.context(format!(
-                "failed to read config from {}",
-                cargo_toml_path.display()
-            ))),
-            Err(_) => {
-                info!(
-                    "Cargo.toml not found at {}, using default configuration",
-                    cargo_toml_path.display()
-                );
-                Ok(Config::default())
-            }
-        }
+        anyhow::ensure!(
+            path.exists(),
+            "failed to read config from {}: file not found",
+            path.display()
+        );
+        self.load_from(path)
     }
 }
 
@@ -323,5 +298,25 @@ publish_allow_dirty = true
         // Should return default config (no error for load_from)
         assert!(result.is_ok());
         assert_eq!(result.unwrap(), Config::default());
+    }
+
+    #[test]
+    fn the_documented_examples_are_valid() {
+        let documentation = include_str!("../../../../CONFIGURATION.md");
+        let examples: Vec<_> = documentation
+            .split("```toml\n")
+            .skip(1)
+            .map(|rest| rest.split("```").next().unwrap())
+            .collect();
+        assert!(!examples.is_empty());
+
+        for example in examples {
+            let temp_file = NamedTempFile::new().unwrap();
+            fs_err::write(&temp_file, example).unwrap();
+
+            let config = load_config_from_cargo_toml(temp_file.path())
+                .unwrap_or_else(|err| panic!("{err:?}\n\n{example}"));
+            assert!(config.is_some(), "no k-releaser table in:\n\n{example}");
+        }
     }
 }
