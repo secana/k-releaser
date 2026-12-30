@@ -2,6 +2,15 @@
 
 k-releaser is configured in your root `Cargo.toml` file under `[workspace.metadata.k-releaser]` for workspaces or `[package.metadata.k-releaser]` for single packages.
 
+The settings are grouped into tables below it:
+
+- `[workspace.metadata.k-releaser.workspace]` - Settings of the whole workspace and defaults of all packages
+- `[workspace.metadata.k-releaser.changelog]` - Changelog templates
+- `[[workspace.metadata.k-releaser.package]]` - Overrides for one package
+
+For a single package, replace `workspace.metadata` with `package.metadata`, for example `[package.metadata.k-releaser.workspace]`.
+An unknown table or setting is an error.
+
 > **Note**: k-releaser is **command-driven, not config-driven**. Configuration controls *how* commands work (templates, labels, etc.), not *whether* they run. To create a release, run the `release` command. To skip a release, don't run it. Simple!
 
 ## Viewing Configuration
@@ -35,7 +44,7 @@ This is useful for:
 ## Basic Configuration
 
 ```toml
-[workspace.metadata.k-releaser]
+[workspace.metadata.k-releaser.workspace]
 # Only create releases when commits match this pattern (optional)
 # Useful to skip releases for chore/docs commits
 release_commits = "^(feat|fix):"
@@ -52,7 +61,7 @@ changelog_config = ".github/cliff.toml"
 ## Version Control
 
 ```toml
-[workspace.metadata.k-releaser]
+[workspace.metadata.k-releaser.workspace]
 # Git tag name template (default: "v{{ version }}")
 # Available variables: {{ version }}, {{ package }}
 git_tag_name = "v{{ version }}"
@@ -70,7 +79,7 @@ features_always_increment_minor = true
 ## Git Release Configuration
 
 ```toml
-[workspace.metadata.k-releaser]
+[workspace.metadata.k-releaser.workspace]
 # Enable/disable GitHub/Gitea/GitLab releases (default: true)
 git_release_enable = true
 
@@ -96,7 +105,7 @@ git_release_latest = true
 ## Pull Request Configuration
 
 ```toml
-[workspace.metadata.k-releaser]
+[workspace.metadata.k-releaser.workspace]
 # PR title template (optional)
 pr_name = "chore: release {{ version }}"
 
@@ -156,7 +165,7 @@ protect_breaking_commits = true
 ## Repository Settings
 
 ```toml
-[workspace.metadata.k-releaser]
+[workspace.metadata.k-releaser.workspace]
 # Repository URL (defaults to git remote)
 # Used for generating changelog links
 repo_url = "https://github.com/your-org/your-repo"
@@ -214,7 +223,7 @@ semver_check = false
 Here's a complete example showing workspace-level settings and per-package overrides:
 
 ```toml
-[workspace.metadata.k-releaser]
+[workspace.metadata.k-releaser.workspace]
 # Core settings
 changelog_update = true
 release_commits = "^(feat|fix|perf):"
