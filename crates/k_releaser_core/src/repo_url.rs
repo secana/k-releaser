@@ -14,6 +14,7 @@ pub struct RepoUrl {
 
 impl RepoUrl {
     pub fn new(git_host_url: &str) -> anyhow::Result<Self> {
+        let git_host_url = git_host_url.trim_end_matches('/');
         let git_host_url = if git_host_url.ends_with(".git") {
             git_host_url.to_string()
         } else {
@@ -84,7 +85,9 @@ fn new_url(git_host_url: &str) -> anyhow::Result<RepoUrl> {
         let url = Url::parse(git_host_url)?;
         let host = url.host_str().context("cannot determine host")?.to_string();
         let path = url.path().to_string();
-        (url.scheme().to_string(), host, url.port(), path)
+        // `git+ssh` is the old name of `ssh`
+        let scheme = url.scheme().trim_start_matches("git+").to_string();
+        (scheme, host, url.port(), path)
     } else {
         // The short form of ssh: `[user@]host:path`
         let (user_and_host, path) = git_host_url
@@ -93,6 +96,10 @@ fn new_url(git_host_url: &str) -> anyhow::Result<RepoUrl> {
         let host = user_and_host
             .rsplit_once('@')
             .map_or(user_and_host, |(_user, host)| host);
+        anyhow::ensure!(
+            !host.contains(['/', '[']) && !path.contains('\\'),
+            "a local path or an unsupported host"
+        );
         ("ssh".to_string(), host.to_string(), None, path.to_string())
     };
     anyhow::ensure!(!host.is_empty(), "cannot determine host");
@@ -195,6 +202,24 @@ mod tests {
                 "repo",
                 "/owner/repo",
             ),
+            (
+                "https://github.com/owner/repo.git/",
+                "https",
+                "github.com",
+                None,
+                "owner",
+                "repo",
+                "/owner/repo",
+            ),
+            (
+                "git+ssh://git@example.com/owner/repo.git",
+                "ssh",
+                "example.com",
+                None,
+                "owner",
+                "repo",
+                "/owner/repo",
+            ),
         ];
         for (url, scheme, host, port, owner, name, path) in cases {
             let repo = RepoUrl::new(url).unwrap_or_else(|err| panic!("{url}: {err:?}"));
@@ -214,7 +239,7 @@ mod tests {
     }
 
     #[test]
-    fn urls_without_host_owner_or_name_are_refused() {
+    fn local_paths_and_incomplete_urls_are_refused() {
         for url in [
             "",
             "repo",
@@ -222,6 +247,10 @@ mod tests {
             "https://github.com",
             "https://github.com/repo",
             "git@github.com:repo",
+            "/home/us:er/x/repo",
+            "./a:b/c",
+            r"C:\work\x/repo",
+            "git@[::1]:owner/repo",
         ] {
             assert!(RepoUrl::new(url).is_err(), "{url}");
         }
