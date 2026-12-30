@@ -26,7 +26,6 @@ crates-index.workspace = true
 dunce.workspace = true
 fs-err = { workspace = true, features = ["tokio"] }
 git-cliff-core.workspace = true
-git-url-parse.workspace = true
 h2.workspace = true
 ignore.workspace = true
 itertools.workspace = true
